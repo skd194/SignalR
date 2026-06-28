@@ -1,71 +1,94 @@
+using System.Runtime.CompilerServices;
 using Backend.Data;
 using Backend.DTOs;
 using Backend.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Hubs;
 
+/// <summary>
+/// A second hub keeps notification operations separate from chat and demonstrates that one
+/// browser can maintain multiple independent SignalR connections.
+/// </summary>
 [Authorize]
-public class NotificationHub : Hub<INotificationClient>
+public sealed class NotificationHub : Hub<INotificationClient>
 {
-    private readonly SignalRContext _context;
-    private readonly ILogger<NotificationHub> _logger;
+    private readonly SignalRContext _db;
 
-    public NotificationHub(SignalRContext context, ILogger<NotificationHub> logger)
-    {
-        _context = context;
-        _logger = logger;
-    }
+    public NotificationHub(SignalRContext db) => _db = db;
 
     public async Task BroadcastNotification(NotificationRequest request)
     {
-        var notification = new Notification
-        {
-            Title = request.Title,
-            Message = request.Message,
-            Category = request.Category,
-            UserId = 0
-        };
-
-        _context.Notifications.Add(notification);
-        await _context.SaveChangesAsync();
-
+        var sender = await GetUserAsync(CurrentUserName);
+        await SaveNotification(request, sender.Id);
         await Clients.All.ReceiveNotification(request.Title, request.Message, request.Category ?? "info");
     }
 
     public async Task SendPersonalNotification(string userName, NotificationRequest request)
     {
-        var notification = new Notification
+        var recipient = await GetUserAsync(userName);
+        await SaveNotification(request, recipient.Id);
+        await Clients.User(recipient.Username).ReceiveNotification(request.Title, request.Message, request.Category ?? "personal");
+    }
+
+    /// <summary>A short in-connection delay for learning purposes, not a durable production scheduler.</summary>
+    public async Task SendScheduledNotification(ScheduledNotificationRequest request)
+    {
+        if (request.DelaySeconds is < 1 or > 30)
         {
-            Title = request.Title,
-            Message = request.Message,
-            Category = request.Category,
-            UserId = 0
-        };
+            throw new HubException("The demo schedule delay must be between 1 and 30 seconds.");
+        }
 
-        _context.Notifications.Add(notification);
-        await _context.SaveChangesAsync();
-
-        await Clients.User(userName).ReceiveNotification(request.Title, request.Message, request.Category ?? "info");
+        var recipient = await GetUserAsync(request.UserName);
+        await Task.Delay(TimeSpan.FromSeconds(request.DelaySeconds), Context.ConnectionAborted);
+        await SaveNotification(request.Notification, recipient.Id);
+        await Clients.User(recipient.Username).ReceiveScheduledNotification(
+            request.Notification.Title,
+            request.Notification.Message,
+            request.Notification.Category ?? "scheduled");
     }
 
-    public async Task SendScheduledNotification(string userName, NotificationRequest request)
+    public Task SendProgressUpdate(ProgressUpdateRequest request)
     {
-        await Clients.User(userName).ReceiveScheduledNotification(request.Title, request.Message, request.Category ?? "info");
+        var percent = Math.Clamp(request.PercentComplete, 0, 100);
+        return Clients.Caller.ReceiveProgress(request.Title, percent, request.Message);
     }
 
-    public async Task SendProgressUpdate(ProgressUpdateRequest request)
+    public async IAsyncEnumerable<StreamItem> StreamProgress(
+        int totalSteps,
+        int delayMilliseconds,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        await Clients.Caller.ReceiveProgress(request.Title, request.PercentComplete, request.Message);
-    }
+        if (totalSteps is < 1 or > 100 || delayMilliseconds is < 50 or > 5000)
+        {
+            throw new HubException("Use 1-100 steps and a delay between 50-5000 ms.");
+        }
 
-    public async Task StreamProgress(int totalSteps)
-    {
         for (var i = 1; i <= totalSteps; i++)
         {
-            await Clients.Caller.ReceiveProgress("Background progress", i * 100 / totalSteps, $"Step {i}/{totalSteps}");
-            await Task.Delay(500);
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return new StreamItem(i, i * 100 / totalSteps, $"Notification step {i}/{totalSteps}", DateTime.UtcNow);
+            await Task.Delay(delayMilliseconds, cancellationToken);
         }
+    }
+
+    private string CurrentUserName => Context.User?.Identity?.Name ?? Context.UserIdentifier ?? "unknown";
+
+    private async Task<User> GetUserAsync(string userName) =>
+        await _db.Users.SingleOrDefaultAsync(u => u.Username == userName)
+        ?? throw new HubException($"User '{userName}' was not found.");
+
+    private async Task SaveNotification(NotificationRequest request, int userId)
+    {
+        _db.Notifications.Add(new Notification
+        {
+            Title = request.Title.Trim(),
+            Message = request.Message.Trim(),
+            Category = request.Category,
+            UserId = userId
+        });
+        await _db.SaveChangesAsync();
     }
 }

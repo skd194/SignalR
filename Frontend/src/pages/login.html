@@ -1,13 +1,12 @@
-<template>
-  <section class="card">
-    <h2>Login</h2>
-    <form submit.delegate="login()">
-      <label>Username</label>
-      <input value.bind="username" />
-      <label>Password</label>
-      <input type="password" value.bind="password" />
-      <button type="submit">Login</button>
-    </form>
-    <p if.bind="error">${error}</p>
-  </section>
-</template>
+<section class="card narrow">
+  <h2>Login</h2>
+  <form submit.trigger="login($event)">
+    <label>Username</label>
+    <input value.bind="username" autocomplete="username" />
+    <label>Password</label>
+    <input type="password" value.bind="password" autocomplete="current-password" />
+    <button type="submit" disabled.bind="busy">${busy ? 'Signing in…' : 'Login'}</button>
+  </form>
+  <p class="error" if.bind="error">${error}</p>
+  <p>No account? <a load="register">Register</a></p>
+</section>

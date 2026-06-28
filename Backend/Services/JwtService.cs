@@ -31,6 +31,8 @@ public class JwtService
         {
             Subject = new ClaimsIdentity(claims),
             Expires = DateTime.UtcNow.AddHours(8),
+            Issuer = _configuration["Jwt:Issuer"] ?? "SignalRLearning.Backend",
+            Audience = _configuration["Jwt:Audience"] ?? "SignalRLearning.Frontend",
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
         };
 

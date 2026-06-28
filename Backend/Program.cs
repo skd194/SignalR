@@ -29,11 +29,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+// NOTE: HTTPS redirection is intentionally omitted. The Vite dev server proxies /api and /hubs
+// to http://localhost:5000; a 307 redirect to HTTPS would break that proxy (and the WebSocket
+// upgrade). For this learning sample we serve plain HTTP locally.
 app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
-// The sample is intended for local development, so the API stays reachable over HTTP.
-app.UseHttpsRedirection();
 
 app.MapControllers();
 app.MapHub<ChatHub>("/hubs/chat");

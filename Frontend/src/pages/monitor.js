@@ -1,25 +1,45 @@
-import { inject } from 'aurelia-framework';
+import { resolve } from 'aurelia';
+import { AuthService } from '../services/auth-service';
 import { SignalRService } from '../signalr/signalr-service';
 
-@inject(SignalRService)
 export class Monitor {
-  constructor(signalRService) {
-    this.signalRService = signalRService;
-    this.connectedDuration = 'n/a';
-  }
+  auth = resolve(AuthService);
+  signalR = resolve(SignalRService);
 
-  attached() {
-    this.timer = setInterval(() => {
-      if (this.signalRService.connectedSince) {
-        const elapsed = Math.round(
-          (Date.now() - this.signalRService.connectedSince.getTime()) / 1000,
-        );
-        this.connectedDuration = `${elapsed}s`;
+  connectedDuration = 'n/a';
+  #timer = null;
+
+  async attached() {
+    if (this.auth.token && !this.signalR.isConnected) {
+      try {
+        await this.signalR.start(this.auth.token);
+      } catch {
+        /* banner shows failure */
+      }
+    }
+    if (this.signalR.isConnected) {
+      this.signalR.refreshConnectionInfo().catch(() => {});
+    }
+    this.#timer = setInterval(() => {
+      if (this.signalR.connectedSince && this.signalR.isConnected) {
+        const seconds = Math.round((Date.now() - this.signalR.connectedSince.getTime()) / 1000);
+        this.connectedDuration = `${seconds}s`;
+      } else {
+        this.connectedDuration = 'n/a';
       }
     }, 1000);
   }
 
   detached() {
-    clearInterval(this.timer);
+    clearInterval(this.#timer);
+  }
+
+  refresh() {
+    this.signalR.refreshConnectionInfo().catch(() => {});
+  }
+
+  async reconnect() {
+    await this.signalR.stop();
+    await this.signalR.start(this.auth.token).catch(() => {});
   }
 }

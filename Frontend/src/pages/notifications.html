@@ -1,12 +1,56 @@
-<template>
+<section class="card" if.bind="!auth.isAuthenticated">
+  <h2>Notifications</h2>
+  <p>Please <a load="login">login</a> first.</p>
+</section>
+
+<template if.bind="auth.isAuthenticated">
   <section class="card">
     <h2>Notifications</h2>
-    <p>
-      Background service and hub context send periodic notifications to
-      connected clients.
+    <p class="muted">
+      Sent through a second hub (<code>/hubs/notifications</code>). The background hosted service
+      also pushes a heartbeat here every 10 seconds via <code>IHubContext</code>.
     </p>
-    <ul>
-      <li repeat.for="item of notifications">${item.title}: ${item.message}</li>
-    </ul>
+    <div class="toolbar">
+      <input value.bind="title" placeholder="title" />
+      <input value.bind="body" placeholder="message" />
+      <input value.bind="category" placeholder="category" />
+    </div>
+    <div class="toolbar">
+      <button click.trigger="broadcast()">Broadcast to all</button>
+      <input value.bind="personalUser" placeholder="user (blank = me)" />
+      <button click.trigger="sendPersonal()">Personal</button>
+    </div>
+    <div class="toolbar">
+      <input type="number" value.bind="scheduleDelay" /> s delay
+      <button click.trigger="schedule()">Schedule</button>
+    </div>
   </section>
+
+  <div class="grid">
+    <section class="card">
+      <h3>Progress</h3>
+      <button click.trigger="sendProgress()">Single progress update</button>
+      <div class="toolbar">
+        <input type="number" value.bind="streamSteps" /> steps
+        <input type="number" value.bind="streamDelay" /> ms
+        <button click.trigger="streamProgress()">Stream progress</button>
+      </div>
+      <div class="progress" if.bind="signalR.progress">
+        <div class="progress-bar" style="width: ${signalR.progress.percent}%"></div>
+      </div>
+      <p class="muted" if.bind="signalR.progress">
+        ${signalR.progress.title}: ${signalR.progress.percent}% — ${signalR.progress.message}
+      </p>
+    </section>
+
+    <section class="card">
+      <h3>Received notifications</h3>
+      <ul class="notifications">
+        <li repeat.for="n of notifications" class="note ${n.category}">
+          <strong>${n.title}</strong> <span class="msg-tag" if.bind="n.scheduled">scheduled</span>
+          <br /><span class="muted">${n.message}</span>
+        </li>
+      </ul>
+    </section>
+  </div>
 </template>

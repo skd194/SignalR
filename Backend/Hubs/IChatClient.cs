@@ -1,3 +1,5 @@
+using Backend.DTOs;
+
 namespace Backend.Hubs;
 
 public interface IChatClient
@@ -13,4 +15,7 @@ public interface IChatClient
     Task ReceiveRoomLeft(string roomName);
     Task ReceiveError(string message);
     Task ReceiveProgress(string title, int percentComplete, string? message);
+    Task ReceiveConnectionInfo(ConnectionSnapshot connection);
+    Task UserConnected(string userName, string connectionId);
+    Task UserDisconnected(string userName, string connectionId, string? reason);
 }

@@ -1,13 +1,18 @@
-<template>
+<header class="topbar">
+  <a load="dashboard" class="brand">SignalR Learning Lab</a>
   <nav>
-    <a route-href="route: login">Login</a>
-    <a route-href="route: register">Register</a>
-    <a route-href="route: dashboard">Dashboard</a>
-    <a route-href="route: chat">Chat</a>
-    <a route-href="route: notifications">Notifications</a>
-    <a route-href="route: monitor">Connection Monitor</a>
+    <a load="dashboard">Dashboard</a>
+    <a load="chat">Chat & Streams</a>
+    <a load="notifications">Notifications</a>
+    <a load="monitor">Connection Monitor</a>
   </nav>
-  <main>
-    <router-view></router-view>
-  </main>
-</template>
+  <div class="session">
+    <span if.bind="auth.isAuthenticated">${auth.user.username}</span>
+    <button if.bind="auth.isAuthenticated" click.trigger="logout()" class="secondary">Logout</button>
+    <a else load="login">Login</a>
+  </div>
+</header>
+<main class="page-shell">
+  <div if.bind="signalR.banner" class="banner ${signalR.bannerType}">${signalR.banner}</div>
+  <au-viewport></au-viewport>
+</main>

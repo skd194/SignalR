@@ -1,23 +1,39 @@
-<template>
+<section class="card" if.bind="!auth.isAuthenticated">
+  <h2>Welcome to the SignalR Learning Lab</h2>
+  <p>Please <a load="login">login</a> or <a load="register">register</a> to open a real-time connection.</p>
+</section>
+
+<template if.bind="auth.isAuthenticated">
   <section class="card">
     <h2>Dashboard</h2>
-    <p>
-      SignalR concepts covered: hubs, groups, auth, streaming, background
-      updates and reconnect.
+    <p>Signed in as <strong>${auth.user.username}</strong>. Connection state:
+      <span class="pill ${signalR.connectionState}">${signalR.connectionState}</span>
     </p>
     <div class="grid">
-      <div class="card">
-        <h3>Authentication</h3>
-        <p if.bind="authService.user">Welcome ${authService.user.username}</p>
-        <a route-href="route: chat">Open chat</a>
-      </div>
-      <div class="card">
+      <div class="card subtle">
         <h3>Connection</h3>
-        <p>State: ${signalRService.connectionState}</p>
-        <p if.bind="signalRService.connectionId">
-          Connection ID: ${signalRService.connectionId}
-        </p>
+        <p>ID: <code>${signalR.connectionId || 'n/a'}</code></p>
+        <p>Transport: <strong>${signalR.transport}</strong></p>
+        <p>Server time (heartbeat): <strong>${signalR.serverTime || 'waiting…'}</strong></p>
+        <a load="monitor">Open Connection Monitor →</a>
+      </div>
+      <div class="card subtle">
+        <h3>Health checks</h3>
+        <button click.trigger="ping()">Ping hub (invoke → result)</button>
+        <p if.bind="pingResult" class="muted">${pingResult}</p>
+        <button class="secondary" click.trigger="triggerError()">Trigger HubException</button>
+        <p if.bind="errorResult" class="error">${errorResult}</p>
       </div>
     </div>
+  </section>
+
+  <section class="card">
+    <h3>SignalR concepts in this sample</h3>
+    <table class="concepts">
+      <tr repeat.for="row of concepts">
+        <td class="concept-name">${row[0]}</td>
+        <td>${row[1]}</td>
+      </tr>
+    </table>
   </section>
 </template>

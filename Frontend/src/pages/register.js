@@ -1,24 +1,30 @@
-import { inject } from 'aurelia-framework';
-import { Router } from 'aurelia-router';
+import { resolve } from 'aurelia';
 import { AuthService } from '../services/auth-service';
+import { SignalRService } from '../signalr/signalr-service';
 
-@inject(Router, AuthService)
 export class Register {
-  constructor(router, authService) {
-    this.router = router;
-    this.authService = authService;
-    this.username = '';
-    this.email = '';
-    this.password = '';
-    this.error = '';
-  }
+  auth = resolve(AuthService);
+  signalR = resolve(SignalRService);
 
-  async register() {
+  username = '';
+  email = '';
+  password = '';
+  error = '';
+  busy = false;
+
+  async register(event) {
+    event?.preventDefault();
+    this.error = '';
+    this.busy = true;
     try {
-      await this.authService.register(this.username, this.email, this.password);
-      this.router.navigateToRoute('dashboard');
+      await this.auth.register(this.username, this.email, this.password);
+      await this.signalR.start(this.auth.token);
+      // useUrlFragmentHash routing: set the hash directly for a clean #/dashboard URL.
+      window.location.hash = '#/dashboard';
     } catch (error) {
       this.error = error.message;
+    } finally {
+      this.busy = false;
     }
   }
 }

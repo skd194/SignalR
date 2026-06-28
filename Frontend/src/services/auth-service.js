@@ -1,63 +1,41 @@
-import { inject } from 'aurelia-framework';
-import { HttpClient } from 'aurelia-fetch-client';
-import { EventAggregator } from 'aurelia-event-aggregator';
-
-@inject(HttpClient, EventAggregator)
 export class AuthService {
-  constructor(httpClient, eventAggregator) {
-    this.httpClient = httpClient;
-    this.eventAggregator = eventAggregator;
-    this.baseUrl = '/api';
-    this.user = null;
-    this.token = localStorage.getItem('jwt') || '';
-    this.httpClient.configure((config) => {
-      config.withBaseUrl(this.baseUrl);
-      config.withDefaults({
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: this.token ? `Bearer ${this.token}` : '',
-        },
-      });
-    });
+  token = localStorage.getItem('jwt') || '';
+  user = this.readUser();
+
+  get isAuthenticated() {
+    return Boolean(this.token && this.user);
   }
 
-  initialize() {
-    const saved = localStorage.getItem('user');
-    if (saved) {
-      this.user = JSON.parse(saved);
-    }
+  login(username, password) {
+    return this.authenticate('/auth/login', { username, password });
   }
 
-  async login(username, password) {
-    const response = await this.httpClient.fetch('/auth/login', {
-      method: 'POST',
-      body: JSON.stringify({ username, password }),
+  register(username, email, password) {
+    return this.authenticate('/auth/register', { username, email, password });
+  }
+
+  get(path) {
+    return this.request(path);
+  }
+
+  async request(path, options = {}) {
+    const response = await fetch(`/api${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}),
+        ...options.headers,
+      },
     });
-    const payload = await response.json();
+    const contentType = response.headers.get('content-type') || '';
+    const payload = contentType.includes('json') ? await response.json() : await response.text();
     if (!response.ok) {
-      throw new Error(payload || 'Login failed');
+      const details = payload?.errors
+        ? Object.values(payload.errors).flat().join(' ')
+        : payload?.title || payload || `Request failed (${response.status})`;
+      throw new Error(details);
     }
-    this.token = payload.token;
-    this.user = { username: payload.username, email: payload.email };
-    localStorage.setItem('jwt', this.token);
-    localStorage.setItem('user', JSON.stringify(this.user));
-    return this.user;
-  }
-
-  async register(username, email, password) {
-    const response = await this.httpClient.fetch('/auth/register', {
-      method: 'POST',
-      body: JSON.stringify({ username, email, password }),
-    });
-    const payload = await response.json();
-    if (!response.ok) {
-      throw new Error(payload || 'Registration failed');
-    }
-    this.token = payload.token;
-    this.user = { username: payload.username, email: payload.email };
-    localStorage.setItem('jwt', this.token);
-    localStorage.setItem('user', JSON.stringify(this.user));
-    return this.user;
+    return payload;
   }
 
   logout() {
@@ -65,5 +43,23 @@ export class AuthService {
     this.user = null;
     localStorage.removeItem('jwt');
     localStorage.removeItem('user');
+  }
+
+  async authenticate(path, body) {
+    const payload = await this.request(path, { method: 'POST', body: JSON.stringify(body) });
+    this.token = payload.token;
+    this.user = { username: payload.username, email: payload.email };
+    localStorage.setItem('jwt', this.token);
+    localStorage.setItem('user', JSON.stringify(this.user));
+    return this.user;
+  }
+
+  readUser() {
+    try {
+      return JSON.parse(localStorage.getItem('user'));
+    } catch {
+      localStorage.removeItem('user');
+      return null;
+    }
   }
 }

@@ -1,15 +1,14 @@
-<template>
-  <section class="card">
-    <h2>Register</h2>
-    <form submit.delegate="register()">
-      <label>Username</label>
-      <input value.bind="username" />
-      <label>Email</label>
-      <input value.bind="email" />
-      <label>Password</label>
-      <input type="password" value.bind="password" />
-      <button type="submit">Register</button>
-    </form>
-    <p if.bind="error">${error}</p>
-  </section>
-</template>
+<section class="card narrow">
+  <h2>Register</h2>
+  <form submit.trigger="register($event)">
+    <label>Username <small>(3-50 chars)</small></label>
+    <input value.bind="username" autocomplete="username" />
+    <label>Email</label>
+    <input type="email" value.bind="email" autocomplete="email" />
+    <label>Password <small>(min 6 chars)</small></label>
+    <input type="password" value.bind="password" autocomplete="new-password" />
+    <button type="submit" disabled.bind="busy">${busy ? 'Creating…' : 'Register'}</button>
+  </form>
+  <p class="error" if.bind="error">${error}</p>
+  <p>Already registered? <a load="login">Login</a></p>
+</section>

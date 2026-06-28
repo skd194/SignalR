@@ -1,12 +1,26 @@
-<template>
+<section class="card" if.bind="!auth.isAuthenticated">
+  <h2>Connection Monitor</h2>
+  <p>Please <a load="login">login</a> first.</p>
+</section>
+
+<template if.bind="auth.isAuthenticated">
   <section class="card">
     <h2>Connection Monitor</h2>
-    <ul>
-      <li>Connection State: ${signalRService.connectionState}</li>
-      <li>Connection ID: ${signalRService.connectionId || 'n/a'}</li>
-      <li>Current Transport: ${signalRService.transport}</li>
-      <li>Connected Duration: ${connectedDuration}</li>
-      <li>Automatic Reconnect Status: ${signalRService.reconnectState}</li>
-    </ul>
+    <p class="muted">Live values from the chat hub connection and its <code>OnConnectedAsync</code> snapshot.</p>
+    <table class="monitor">
+      <tr><td>Connection State</td><td><span class="pill ${signalR.connectionState}">${signalR.connectionState}</span></td></tr>
+      <tr><td>Connection ID</td><td><code>${signalR.connectionId || 'n/a'}</code></td></tr>
+      <tr><td>Current Transport</td><td>${signalR.transport}</td></tr>
+      <tr><td>Connected Duration</td><td>${connectedDuration}</td></tr>
+      <tr><td>Automatic Reconnect</td><td>${signalR.reconnectState}</td></tr>
+      <tr if.bind="signalR.connectionInfo"><td>User ID (server)</td><td>${signalR.connectionInfo.userId}</td></tr>
+      <tr if.bind="signalR.connectionInfo"><td>Connected At (server)</td><td>${signalR.connectionInfo.connectedAt}</td></tr>
+      <tr if.bind="signalR.connectionInfo"><td>Joined Groups</td><td>${signalR.connectionInfo.joinedGroups.join(', ') || 'none'}</td></tr>
+      <tr><td>Last server heartbeat</td><td>${signalR.serverTime || 'waiting…'}</td></tr>
+    </table>
+    <div class="toolbar">
+      <button click.trigger="refresh()">Refresh from hub</button>
+      <button class="secondary" click.trigger="reconnect()">Force reconnect</button>
+    </div>
   </section>
 </template>

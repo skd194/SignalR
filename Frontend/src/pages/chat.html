@@ -1,27 +1,99 @@
-<template>
+<section class="card" if.bind="!auth.isAuthenticated">
+  <h2>Chat</h2>
+  <p>Please <a load="login">login</a> first to open a hub connection.</p>
+</section>
+
+<template if.bind="auth.isAuthenticated">
   <section class="card">
-    <h2>Chat</h2>
+    <h2>Chat &amp; Streaming</h2>
+    <p class="muted">
+      Joined rooms: <strong>${signalR.joinedRooms.join(', ') || 'none'}</strong> ·
+      Transport: <strong>${signalR.transport}</strong>
+    </p>
+
     <div class="toolbar">
-      <input value.bind="message" placeholder="Type a message" />
-      <button click.delegate="sendMessage()">Send</button>
-      <button click.delegate="joinRoom()">Join room</button>
-      <button click.delegate="toggleBroadcast()">Toggle broadcast</button>
+      <input value.bind="roomName" placeholder="room name" />
+      <button click.trigger="joinRoom()">Join</button>
+      <button class="secondary" click.trigger="leaveRoom()">Leave</button>
     </div>
-    <div class="grid">
-      <div class="card">
-        <h3>Messages</h3>
-        <ul>
-          <li repeat.for="entry of signalRService.messages">
-            ${entry.user}: ${entry.message}
-          </li>
-        </ul>
-      </div>
-      <div class="card">
-        <h3>Online users</h3>
-        <ul>
-          <li repeat.for="user of signalRService.onlineUsers">${user}</li>
-        </ul>
-      </div>
+    <div class="toolbar">
+      <input value.bind="newRoomName" placeholder="new room" />
+      <input value.bind="newRoomDescription" placeholder="description" />
+      <button click.trigger="createRoom()">Create room</button>
     </div>
   </section>
+
+  <div class="grid">
+    <section class="card">
+      <h3>Conversation</h3>
+      <div class="messages">
+        <div repeat.for="m of messages" class="msg ${m.type}">
+          <span class="msg-user">${m.user}</span>
+          <span class="msg-text">${m.message}</span>
+          <span class="msg-tag" if.bind="m.type === 'broadcast'">broadcast</span>
+          <span class="msg-tag" if.bind="m.type === 'private'">private</span>
+          <span class="msg-tag" if.bind="m.roomName">${m.roomName}</span>
+        </div>
+      </div>
+      <p class="typing" if.bind="signalR.typingUsers.length">
+        ${signalR.typingUsers.join(', ')} typing…
+      </p>
+      <div class="toolbar">
+        <label class="inline"><input type="radio" name="mode" model.bind="'room'" checked.bind="mode" /> Room</label>
+        <label class="inline"><input type="radio" name="mode" model.bind="'broadcast'" checked.bind="mode" /> Broadcast</label>
+      </div>
+      <div class="toolbar">
+        <input value.bind="message" keyup.trigger="onTyping()" placeholder="Message" />
+        <button click.trigger="send()">Send</button>
+      </div>
+      <button class="link" click.trigger="markLastRead()" if.bind="lastMessageId">
+        Mark my last message read (read receipt demo)
+      </button>
+    </section>
+
+    <section class="card">
+      <h3>Online users</h3>
+      <ul class="users">
+        <li repeat.for="user of signalR.onlineUsers">${user}</li>
+      </ul>
+
+      <h3>Private message</h3>
+      <input value.bind="recipient" placeholder="recipient username" />
+      <input value.bind="privateMessage" placeholder="private text" />
+      <button click.trigger="sendPrivate()">Send privately</button>
+
+      <h3 if.bind="readReceipts.length">Read receipts</h3>
+      <ul class="muted">
+        <li repeat.for="r of readReceipts">${r}</li>
+      </ul>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h3>Server → client stream</h3>
+      <p class="muted">Server yields one <code>StreamItem</code> at a time until complete or cancelled.</p>
+      <div class="toolbar">
+        <input type="number" value.bind="streamCount" /> items
+        <input type="number" value.bind="streamDelay" /> ms
+        <button click.trigger="startStream()">Start</button>
+        <button class="secondary" click.trigger="cancelStream()">Cancel</button>
+      </div>
+      <ul class="stream">
+        <li repeat.for="item of streamItems">
+          ${item.sequence ? `#${item.sequence} (${item.percentComplete}%) ${item.message}` : item.message}
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h3>Client → server stream</h3>
+      <p class="muted">A <code>Subject</code> pushes numbers; the server reads them from a <code>ChannelReader</code> and returns the sum.</p>
+      <button click.trigger="uploadNumbers()">Upload [1,2,3,4,5]</button>
+      <p>${uploadResult}</p>
+      <p class="muted" if.bind="signalR.progress">
+        Progress: ${signalR.progress.title} — ${signalR.progress.percent}% (${signalR.progress.message})
+      </p>
+    </section>
+  </div>
 </template>
