@@ -1,0 +1,26 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": ".NET Backend",
+            "type": "dotnet",
+            "request": "launch",
+            "projectPath": "${workspaceFolder}/Backend/Backend.csproj"
+        },
+        {
+            "name": "Vite Frontend",
+            "type": "node-terminal",
+            "request": "launch",
+            "command": "cd ${workspaceFolder}/Frontend && npm run start"
+        }
+    ],
+    "compounds": [
+        {
+            "name": "Full Stack (Backend + Frontend)",
+            "configurations": [
+                ".NET Backend",
+                "Vite Frontend"
+            ]
+        }
+    ]
+}
