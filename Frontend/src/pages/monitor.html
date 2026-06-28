@@ -1,26 +1,59 @@
-<section class="card" if.bind="!auth.isAuthenticated">
-  <h2>Connection Monitor</h2>
-  <p>Please <a load="login">login</a> first.</p>
-</section>
+<div if.bind="!auth.isAuthenticated" class="mx-auto max-w-md">
+  <div class="card text-center">
+    <h2 class="text-xl font-bold">Connection Monitor</h2>
+    <p class="mt-2 text-slate-500">Please <a load="route: login; context.bind: null" class="btn-link">login</a> first.</p>
+  </div>
+</div>
 
 <template if.bind="auth.isAuthenticated">
-  <section class="card">
-    <h2>Connection Monitor</h2>
-    <p class="muted">Live values from the chat hub connection and its <code>OnConnectedAsync</code> snapshot.</p>
-    <table class="monitor">
-      <tr><td>Connection State</td><td><span class="pill ${signalR.connectionState}">${signalR.connectionState}</span></td></tr>
-      <tr><td>Connection ID</td><td><code>${signalR.connectionId || 'n/a'}</code></td></tr>
-      <tr><td>Current Transport</td><td>${signalR.transport}</td></tr>
-      <tr><td>Connected Duration</td><td>${connectedDuration}</td></tr>
-      <tr><td>Automatic Reconnect</td><td>${signalR.reconnectState}</td></tr>
-      <tr if.bind="signalR.connectionInfo"><td>User ID (server)</td><td>${signalR.connectionInfo.userId}</td></tr>
-      <tr if.bind="signalR.connectionInfo"><td>Connected At (server)</td><td>${signalR.connectionInfo.connectedAt}</td></tr>
-      <tr if.bind="signalR.connectionInfo"><td>Joined Groups</td><td>${signalR.connectionInfo.joinedGroups.join(', ') || 'none'}</td></tr>
-      <tr><td>Last server heartbeat</td><td>${signalR.serverTime || 'waiting…'}</td></tr>
-    </table>
-    <div class="toolbar">
-      <button click.trigger="refresh()">Refresh from hub</button>
-      <button class="secondary" click.trigger="reconnect()">Force reconnect</button>
+  <div class="mb-4 flex items-center justify-between">
+    <h2 class="text-2xl font-bold text-slate-900">Connection Monitor</h2>
+    <span class="pill ${signalR.stateClass}">${signalR.connectionState}</span>
+  </div>
+
+  <div class="card">
+    <p class="mb-4 text-sm text-slate-500">Live values from the chat hub connection and its <code class="chip">OnConnectedAsync</code> snapshot.</p>
+    <dl class="divide-y divide-slate-100">
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="text-sm font-medium text-slate-500">Connection State</dt>
+        <dd><span class="pill ${signalR.stateClass}">${signalR.connectionState}</span></dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="text-sm font-medium text-slate-500">Connection ID</dt>
+        <dd class="font-mono text-xs">${signalR.connectionId || 'n/a'}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="text-sm font-medium text-slate-500">Current Transport</dt>
+        <dd class="font-medium">${signalR.transport}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="text-sm font-medium text-slate-500">Connected Duration</dt>
+        <dd class="font-medium">${connectedDuration}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="text-sm font-medium text-slate-500">Automatic Reconnect</dt>
+        <dd class="font-medium">${signalR.reconnectState}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5" if.bind="signalR.connectionInfo">
+        <dt class="text-sm font-medium text-slate-500">User ID (server)</dt>
+        <dd class="font-medium">${signalR.connectionInfo.userId}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5" if.bind="signalR.connectionInfo">
+        <dt class="text-sm font-medium text-slate-500">Connected At (server)</dt>
+        <dd class="font-mono text-xs">${signalR.connectionInfo.connectedAt}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5" if.bind="signalR.connectionInfo">
+        <dt class="text-sm font-medium text-slate-500">Joined Groups</dt>
+        <dd class="font-medium">${signalR.connectionInfo.joinedGroups.join(', ') || 'none'}</dd>
+      </div>
+      <div class="flex items-center justify-between py-2.5">
+        <dt class="text-sm font-medium text-slate-500">Last server heartbeat</dt>
+        <dd class="font-medium">${signalR.serverTime || 'waiting…'}</dd>
+      </div>
+    </dl>
+    <div class="mt-4 flex gap-2">
+      <button class="btn" click.trigger="refresh()">Refresh from hub</button>
+      <button class="btn btn-secondary" click.trigger="reconnect()">Force reconnect</button>
     </div>
-  </section>
+  </div>
 </template>

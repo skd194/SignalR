@@ -3,6 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Required for path-based routing: tells the Aurelia router the app root is "/", so deep links
+         like /chat resolve correctly instead of being treated as the base path. -->
+    <base href="/" />
     <meta name="description" content="Interactive .NET 10 SignalR learning sample" />
     <link rel="icon" href="data:," />
     <title>SignalR Learning Lab</title>

@@ -1,39 +1,55 @@
-<section class="card" if.bind="!auth.isAuthenticated">
-  <h2>Welcome to the SignalR Learning Lab</h2>
-  <p>Please <a load="login">login</a> or <a load="register">register</a> to open a real-time connection.</p>
-</section>
+<div if.bind="!auth.isAuthenticated" class="mx-auto max-w-2xl">
+  <div class="card text-center">
+    <div class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-indigo-600 text-2xl text-white">⚡</div>
+    <h2 class="text-2xl font-bold text-slate-900">SignalR Learning Lab</h2>
+    <p class="mt-2 text-slate-500">
+      A hands-on tour of hubs, groups, streaming, auth and reconnect on .NET 10 + Aurelia 2.
+    </p>
+    <div class="mt-5 flex justify-center gap-3">
+      <a load="route: register; context.bind: null" class="btn">Get started</a>
+      <a load="route: login; context.bind: null" class="btn btn-ghost">Login</a>
+    </div>
+  </div>
+</div>
 
 <template if.bind="auth.isAuthenticated">
-  <section class="card">
-    <h2>Dashboard</h2>
-    <p>Signed in as <strong>${auth.user.username}</strong>. Connection state:
-      <span class="pill ${signalR.connectionState}">${signalR.connectionState}</span>
-    </p>
-    <div class="grid">
-      <div class="card subtle">
-        <h3>Connection</h3>
-        <p>ID: <code>${signalR.connectionId || 'n/a'}</code></p>
-        <p>Transport: <strong>${signalR.transport}</strong></p>
-        <p>Server time (heartbeat): <strong>${signalR.serverTime || 'waiting…'}</strong></p>
-        <a load="monitor">Open Connection Monitor →</a>
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h2 class="text-2xl font-bold text-slate-900">Dashboard</h2>
+      <p class="text-sm text-slate-500">Signed in as <strong>${auth.user.username}</strong></p>
+    </div>
+    <span class="pill ${signalR.stateClass}">${signalR.connectionState}</span>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="card-muted">
+      <h3 class="card-title">Connection</h3>
+      <dl class="space-y-1.5 text-sm">
+        <div class="flex justify-between gap-2"><dt class="text-slate-500">ID</dt><dd class="truncate font-mono text-xs">${signalR.connectionId || 'n/a'}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-slate-500">Transport</dt><dd class="font-medium">${signalR.transport}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-slate-500">Server heartbeat</dt><dd class="font-medium">${signalR.serverTime || 'waiting…'}</dd></div>
+      </dl>
+      <a load="route: monitor; context.bind: null" class="btn-link mt-3 inline-block">Open Connection Monitor →</a>
+    </div>
+
+    <div class="card-muted">
+      <h3 class="card-title">Health checks</h3>
+      <div class="flex flex-wrap gap-2">
+        <button class="btn" click.trigger="ping()">Ping hub</button>
+        <button class="btn btn-secondary" click.trigger="triggerError()">Trigger HubException</button>
       </div>
-      <div class="card subtle">
-        <h3>Health checks</h3>
-        <button click.trigger="ping()">Ping hub (invoke → result)</button>
-        <p if.bind="pingResult" class="muted">${pingResult}</p>
-        <button class="secondary" click.trigger="triggerError()">Trigger HubException</button>
-        <p if.bind="errorResult" class="error">${errorResult}</p>
+      <p if.bind="pingResult" class="mt-2 text-sm text-emerald-600">${pingResult}</p>
+      <p if.bind="errorResult" class="mt-2 text-sm text-rose-600">${errorResult}</p>
+    </div>
+  </div>
+
+  <div class="card mt-4">
+    <h3 class="card-title">SignalR concepts in this sample</h3>
+    <div class="grid gap-2 sm:grid-cols-2">
+      <div repeat.for="row of concepts" class="flex items-start gap-3 rounded-lg border border-slate-100 p-3">
+        <span class="mt-0.5 chip whitespace-nowrap">${row[0]}</span>
+        <span class="text-sm text-slate-600">${row[1]}</span>
       </div>
     </div>
-  </section>
-
-  <section class="card">
-    <h3>SignalR concepts in this sample</h3>
-    <table class="concepts">
-      <tr repeat.for="row of concepts">
-        <td class="concept-name">${row[0]}</td>
-        <td>${row[1]}</td>
-      </tr>
-    </table>
-  </section>
+  </div>
 </template>

@@ -1,4 +1,5 @@
 import { resolve } from 'aurelia';
+import { IRouter } from '@aurelia/router';
 import { AuthService } from './services/auth-service';
 import { SignalRService } from './signalr/signalr-service';
 import { Login } from './pages/login';
@@ -20,10 +21,11 @@ export class App {
 
   auth = resolve(AuthService);
   signalR = resolve(SignalRService);
+  router = resolve(IRouter);
 
   async logout() {
     await this.signalR.stop();
     this.auth.logout();
-    window.location.hash = '#/login';
+    await this.router.load('/login');
   }
 }

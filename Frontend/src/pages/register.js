@@ -1,8 +1,10 @@
 import { resolve } from 'aurelia';
+import { IRouter } from '@aurelia/router';
 import { AuthService } from '../services/auth-service';
 import { SignalRService } from '../signalr/signalr-service';
 
 export class Register {
+  router = resolve(IRouter);
   auth = resolve(AuthService);
   signalR = resolve(SignalRService);
 
@@ -19,8 +21,7 @@ export class Register {
     try {
       await this.auth.register(this.username, this.email, this.password);
       await this.signalR.start(this.auth.token);
-      // useUrlFragmentHash routing: set the hash directly for a clean #/dashboard URL.
-      window.location.hash = '#/dashboard';
+      await this.router.load('/dashboard');
     } catch (error) {
       this.error = error.message;
     } finally {

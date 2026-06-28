@@ -1,99 +1,115 @@
-<section class="card" if.bind="!auth.isAuthenticated">
-  <h2>Chat</h2>
-  <p>Please <a load="login">login</a> first to open a hub connection.</p>
-</section>
+<div if.bind="!auth.isAuthenticated" class="mx-auto max-w-md">
+  <div class="card text-center">
+    <h2 class="text-xl font-bold">Chat &amp; Streaming</h2>
+    <p class="mt-2 text-slate-500">Please <a load="route: login; context.bind: null" class="btn-link">login</a> to open a hub connection.</p>
+  </div>
+</div>
 
 <template if.bind="auth.isAuthenticated">
-  <section class="card">
-    <h2>Chat &amp; Streaming</h2>
-    <p class="muted">
-      Joined rooms: <strong>${signalR.joinedRooms.join(', ') || 'none'}</strong> ·
-      Transport: <strong>${signalR.transport}</strong>
-    </p>
-
-    <div class="toolbar">
-      <input value.bind="roomName" placeholder="room name" />
-      <button click.trigger="joinRoom()">Join</button>
-      <button class="secondary" click.trigger="leaveRoom()">Leave</button>
+  <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-2xl font-bold text-slate-900">Chat &amp; Streaming</h2>
+    <div class="flex flex-wrap items-center gap-2 text-sm text-slate-500">
+      <span class="chip">transport: ${signalR.transport}</span>
+      <span class="chip">rooms: ${signalR.joinedRooms.join(', ') || 'none'}</span>
     </div>
-    <div class="toolbar">
-      <input value.bind="newRoomName" placeholder="new room" />
-      <input value.bind="newRoomDescription" placeholder="description" />
-      <button click.trigger="createRoom()">Create room</button>
-    </div>
-  </section>
-
-  <div class="grid">
-    <section class="card">
-      <h3>Conversation</h3>
-      <div class="messages">
-        <div repeat.for="m of messages" class="msg ${m.type}">
-          <span class="msg-user">${m.user}</span>
-          <span class="msg-text">${m.message}</span>
-          <span class="msg-tag" if.bind="m.type === 'broadcast'">broadcast</span>
-          <span class="msg-tag" if.bind="m.type === 'private'">private</span>
-          <span class="msg-tag" if.bind="m.roomName">${m.roomName}</span>
-        </div>
-      </div>
-      <p class="typing" if.bind="signalR.typingUsers.length">
-        ${signalR.typingUsers.join(', ')} typing…
-      </p>
-      <div class="toolbar">
-        <label class="inline"><input type="radio" name="mode" model.bind="'room'" checked.bind="mode" /> Room</label>
-        <label class="inline"><input type="radio" name="mode" model.bind="'broadcast'" checked.bind="mode" /> Broadcast</label>
-      </div>
-      <div class="toolbar">
-        <input value.bind="message" keyup.trigger="onTyping()" placeholder="Message" />
-        <button click.trigger="send()">Send</button>
-      </div>
-      <button class="link" click.trigger="markLastRead()" if.bind="lastMessageId">
-        Mark my last message read (read receipt demo)
-      </button>
-    </section>
-
-    <section class="card">
-      <h3>Online users</h3>
-      <ul class="users">
-        <li repeat.for="user of signalR.onlineUsers">${user}</li>
-      </ul>
-
-      <h3>Private message</h3>
-      <input value.bind="recipient" placeholder="recipient username" />
-      <input value.bind="privateMessage" placeholder="private text" />
-      <button click.trigger="sendPrivate()">Send privately</button>
-
-      <h3 if.bind="readReceipts.length">Read receipts</h3>
-      <ul class="muted">
-        <li repeat.for="r of readReceipts">${r}</li>
-      </ul>
-    </section>
   </div>
 
-  <div class="grid">
-    <section class="card">
-      <h3>Server → client stream</h3>
-      <p class="muted">Server yields one <code>StreamItem</code> at a time until complete or cancelled.</p>
-      <div class="toolbar">
-        <input type="number" value.bind="streamCount" /> items
-        <input type="number" value.bind="streamDelay" /> ms
-        <button click.trigger="startStream()">Start</button>
-        <button class="secondary" click.trigger="cancelStream()">Cancel</button>
+  <div class="card mb-4">
+    <div class="flex flex-wrap items-end gap-2">
+      <div class="flex-1 min-w-40">
+        <label class="label">Room</label>
+        <input class="input" value.bind="roomName" placeholder="room name" />
       </div>
-      <ul class="stream">
-        <li repeat.for="item of streamItems">
+      <button class="btn" click.trigger="joinRoom()">Join</button>
+      <button class="btn btn-secondary" click.trigger="leaveRoom()">Leave</button>
+      <div class="mx-2 hidden h-8 w-px bg-slate-200 sm:block"></div>
+      <input class="input w-36" value.bind="newRoomName" placeholder="new room" />
+      <input class="input w-40" value.bind="newRoomDescription" placeholder="description" />
+      <button class="btn btn-ghost" click.trigger="createRoom()">Create</button>
+    </div>
+  </div>
+
+  <div class="grid gap-4 lg:grid-cols-3">
+    <div class="card lg:col-span-2">
+      <h3 class="card-title">Conversation</h3>
+      <div class="h-80 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50 p-2">
+        <div repeat.for="m of messages" class="msg ${m.type}">
+          <span class="msg-user">${m.user}</span>
+          <span class="flex-1">${m.message}</span>
+          <span class="tag" if.bind="m.type === 'broadcast'">broadcast</span>
+          <span class="tag" if.bind="m.type === 'private'">private</span>
+          <span class="tag" if.bind="m.roomName">${m.roomName}</span>
+        </div>
+      </div>
+      <p class="h-5 text-sm italic text-slate-400">
+        <span if.bind="signalR.typingUsers.length">${signalR.typingUsers.join(', ')} typing…</span>
+      </p>
+
+      <div class="mt-1 flex items-center gap-4 text-sm">
+        <label class="flex items-center gap-1.5"><input type="radio" name="mode" model.bind="'room'" checked.bind="mode" /> Room</label>
+        <label class="flex items-center gap-1.5"><input type="radio" name="mode" model.bind="'broadcast'" checked.bind="mode" /> Broadcast</label>
+      </div>
+      <div class="mt-2 flex gap-2">
+        <input class="input" value.bind="message" keyup.trigger="onTyping()" placeholder="Type a message…" />
+        <button class="btn" click.trigger="send()">Send</button>
+      </div>
+      <button class="btn-link mt-2" click.trigger="markLastRead()" if.bind="lastMessageId">
+        Mark my last message read (read-receipt demo)
+      </button>
+    </div>
+
+    <div class="space-y-4">
+      <div class="card">
+        <h3 class="card-title">Online users</h3>
+        <ul class="space-y-1 text-sm">
+          <li repeat.for="user of signalR.onlineUsers" class="flex items-center gap-2">
+            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>${user}
+          </li>
+          <li if.bind="!signalR.onlineUsers.length" class="text-slate-400">No one online.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">Private message</h3>
+        <input class="input mb-2" value.bind="recipient" placeholder="recipient username" />
+        <input class="input mb-2" value.bind="privateMessage" placeholder="private text" />
+        <button class="btn w-full" click.trigger="sendPrivate()">Send privately</button>
+        <div if.bind="readReceipts.length" class="mt-3">
+          <h4 class="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Read receipts</h4>
+          <ul class="space-y-1 text-sm text-slate-500">
+            <li repeat.for="r of readReceipts">${r}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4 grid gap-4 md:grid-cols-2">
+    <div class="card">
+      <h3 class="card-title">Server → client stream</h3>
+      <p class="mb-2 text-sm text-slate-500">Server yields one <code class="chip">StreamItem</code> at a time until complete or cancelled.</p>
+      <div class="flex flex-wrap items-end gap-2">
+        <div><label class="label">Items</label><input class="input w-24" type="number" value.bind="streamCount" /></div>
+        <div><label class="label">Delay (ms)</label><input class="input w-24" type="number" value.bind="streamDelay" /></div>
+        <button class="btn" click.trigger="startStream()">Start</button>
+        <button class="btn btn-secondary" click.trigger="cancelStream()">Cancel</button>
+      </div>
+      <ul class="mt-3 max-h-40 space-y-1 overflow-y-auto text-sm">
+        <li repeat.for="item of streamItems" class="rounded bg-slate-50 px-2 py-1">
           ${item.sequence ? `#${item.sequence} (${item.percentComplete}%) ${item.message}` : item.message}
         </li>
       </ul>
-    </section>
+    </div>
 
-    <section class="card">
-      <h3>Client → server stream</h3>
-      <p class="muted">A <code>Subject</code> pushes numbers; the server reads them from a <code>ChannelReader</code> and returns the sum.</p>
-      <button click.trigger="uploadNumbers()">Upload [1,2,3,4,5]</button>
-      <p>${uploadResult}</p>
-      <p class="muted" if.bind="signalR.progress">
-        Progress: ${signalR.progress.title} — ${signalR.progress.percent}% (${signalR.progress.message})
-      </p>
-    </section>
+    <div class="card">
+      <h3 class="card-title">Client → server stream</h3>
+      <p class="mb-2 text-sm text-slate-500">A <code class="chip">Subject</code> pushes numbers; the server sums them from an <code class="chip">IAsyncEnumerable</code>.</p>
+      <button class="btn" click.trigger="uploadNumbers()">Upload [1, 2, 3, 4, 5]</button>
+      <p class="mt-2 text-sm font-medium text-slate-700">${uploadResult}</p>
+      <div if.bind="signalR.progress" class="mt-3">
+        <div class="progress"><div class="progress-bar" style="width: ${signalR.progress.percent}%"></div></div>
+        <p class="text-xs text-slate-500">${signalR.progress.title}: ${signalR.progress.percent}% — ${signalR.progress.message}</p>
+      </div>
+    </div>
   </div>
 </template>

@@ -1,130 +1,135 @@
-:root {
-  --bg: #f4f7fb;
-  --ink: #102a43;
-  --muted: #627d98;
-  --line: #d9e2ec;
-  --brand: #2563eb;
-  --brand-dark: #102a43;
-  --ok: #0b7a4b;
-  --err: #b42318;
+@import "tailwindcss";
+
+/* Reusable component classes so templates stay readable. Defined with @apply on top of Tailwind
+   utilities — they are real CSS classes, so dynamic Aurelia bindings (e.g. pill-${state}) resolve
+   without Tailwind needing to "see" the interpolated value. */
+@layer components {
+  .app-bg {
+    @apply min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 text-slate-800;
+  }
+
+  /* Top navigation */
+  .topbar {
+    @apply sticky top-0 z-20 flex flex-wrap items-center gap-4 border-b border-slate-200
+           bg-white/80 px-6 py-3 backdrop-blur;
+  }
+  .brand {
+    @apply flex items-center gap-2 text-lg font-bold text-slate-900;
+  }
+  .nav-links {
+    @apply flex flex-1 flex-wrap items-center gap-1;
+  }
+  .nav-link {
+    @apply rounded-lg px-3 py-1.5 text-sm font-medium text-slate-500 transition
+           hover:bg-slate-100 hover:text-slate-900;
+  }
+  .nav-link.active {
+    @apply bg-indigo-50 text-indigo-700;
+  }
+
+  /* Cards */
+  .card {
+    @apply rounded-2xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+  .card-muted {
+    @apply rounded-2xl border border-slate-200 bg-slate-50/70 p-5;
+  }
+  .card-title {
+    @apply mb-3 text-base font-semibold text-slate-900;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-indigo-600
+           px-4 py-2 text-sm font-semibold text-white shadow-sm transition
+           hover:bg-indigo-700 active:scale-[.98] disabled:cursor-default disabled:opacity-50;
+  }
+  .btn-secondary {
+    @apply bg-slate-600 hover:bg-slate-700;
+  }
+  .btn-danger {
+    @apply bg-rose-600 hover:bg-rose-700;
+  }
+  .btn-ghost {
+    @apply bg-transparent text-indigo-700 shadow-none hover:bg-indigo-50;
+  }
+  .btn-link {
+    @apply cursor-pointer bg-transparent p-0 text-sm font-medium text-indigo-600 shadow-none
+           underline-offset-2 hover:underline;
+  }
+
+  /* Forms */
+  .label {
+    @apply mb-1 block text-sm font-medium text-slate-600;
+  }
+  .input {
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800
+           outline-none transition placeholder:text-slate-400
+           focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200;
+  }
+
+  /* Status pills */
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize;
+  }
+  .pill-ok {
+    @apply bg-emerald-100 text-emerald-700;
+  }
+  .pill-warn {
+    @apply bg-amber-100 text-amber-700;
+  }
+  .pill-err {
+    @apply bg-rose-100 text-rose-700;
+  }
+
+  /* Banner */
+  .banner {
+    @apply mb-4 rounded-xl border px-4 py-2.5 text-sm font-medium;
+  }
+  .banner-info {
+    @apply border-indigo-200 bg-indigo-50 text-indigo-700;
+  }
+  .banner-success {
+    @apply border-emerald-200 bg-emerald-50 text-emerald-700;
+  }
+  .banner-error {
+    @apply border-rose-200 bg-rose-50 text-rose-700;
+  }
+
+  /* Inline alert (form errors) */
+  .alert-error {
+    @apply rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700;
+  }
+
+  /* Chat message bubbles */
+  .msg {
+    @apply flex flex-wrap items-baseline gap-2 border-b border-slate-100 px-2 py-1.5 text-sm last:border-0;
+  }
+  .msg-user {
+    @apply font-semibold text-slate-900;
+  }
+  .msg.system {
+    @apply italic text-slate-400;
+  }
+  .msg.private {
+    @apply rounded-md bg-amber-50;
+  }
+  .msg.broadcast {
+    @apply rounded-md bg-indigo-50;
+  }
+  .tag {
+    @apply rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500;
+  }
+
+  /* Progress bar */
+  .progress {
+    @apply my-2 h-2.5 overflow-hidden rounded-full bg-slate-200;
+  }
+  .progress-bar {
+    @apply h-full rounded-full bg-indigo-600 transition-all duration-200;
+  }
+
+  .chip {
+    @apply inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600;
+  }
 }
-
-* { box-sizing: border-box; }
-
-body {
-  font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-}
-
-.topbar {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  background: var(--brand-dark);
-  color: #fff;
-  padding: 0.75rem 1.25rem;
-}
-.topbar .brand { font-weight: 700; font-size: 1.05rem; }
-.topbar nav { display: flex; gap: 1rem; flex: 1; }
-.topbar a { color: #cdd9e8; text-decoration: none; }
-.topbar a:hover { color: #fff; }
-.topbar .session { display: flex; align-items: center; gap: 0.75rem; }
-
-.page-shell { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
-
-.card {
-  background: #fff;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 1px 3px rgba(16, 42, 67, 0.06);
-}
-.card.subtle { background: #fbfdff; }
-.card.narrow { max-width: 420px; margin: 2rem auto; }
-h2, h3 { margin-top: 0; }
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 1rem;
-}
-
-label { display: block; margin: 0.5rem 0 0.15rem; font-size: 0.9rem; color: var(--muted); }
-label.inline { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 1rem; color: var(--ink); }
-input, button, select { font: inherit; }
-input[type='text'], input[type='password'], input[type='email'], input[type='number'], input:not([type]) {
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  width: 100%;
-}
-
-.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0.5rem 0; }
-.toolbar input { width: auto; flex: 1 1 140px; }
-
-button {
-  background: var(--brand);
-  color: #fff;
-  border: 0;
-  border-radius: 6px;
-  padding: 0.55rem 0.9rem;
-  cursor: pointer;
-}
-button:hover { filter: brightness(1.05); }
-button:disabled { opacity: 0.6; cursor: default; }
-button.secondary { background: #486581; }
-button.link, .link { background: none; color: var(--brand); padding: 0; text-decoration: underline; }
-
-code { background: #eef2f7; padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.85em; }
-.muted { color: var(--muted); font-size: 0.9rem; }
-.error { color: var(--err); }
-
-.pill {
-  display: inline-block;
-  padding: 0.1rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  text-transform: capitalize;
-  background: #e3e8ef;
-  color: var(--ink);
-}
-.pill.connected { background: #cdeede; color: var(--ok); }
-.pill.connecting, .pill.reconnecting { background: #fdecc8; color: #8a5a00; }
-.pill.disconnected { background: #f6d4d0; color: var(--err); }
-
-.banner { padding: 0.6rem 1rem; border-radius: 8px; margin-bottom: 1rem; }
-.banner.info { background: #e7f0ff; color: #1d4ed8; }
-.banner.success { background: #cdeede; color: var(--ok); }
-.banner.error { background: #f6d4d0; color: var(--err); }
-
-.messages { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 0.5rem; }
-.msg { padding: 0.3rem 0.4rem; border-bottom: 1px solid #eef2f7; }
-.msg:last-child { border-bottom: 0; }
-.msg-user { font-weight: 600; margin-right: 0.4rem; }
-.msg.system { color: var(--muted); font-style: italic; }
-.msg.private { background: #fff7ed; }
-.msg.broadcast { background: #eff6ff; }
-.msg-tag {
-  font-size: 0.7rem;
-  background: #e3e8ef;
-  color: var(--muted);
-  border-radius: 4px;
-  padding: 0 0.3rem;
-  margin-left: 0.3rem;
-}
-.typing { color: var(--muted); font-style: italic; min-height: 1.2rem; }
-
-.users, .stream, .notifications { list-style: none; padding-left: 0; margin: 0; }
-.stream li, .users li { padding: 0.2rem 0; border-bottom: 1px solid #eef2f7; }
-
-.note { padding: 0.4rem 0; border-bottom: 1px solid #eef2f7; }
-
-.progress { background: #e3e8ef; border-radius: 999px; height: 12px; overflow: hidden; margin: 0.5rem 0; }
-.progress-bar { background: var(--brand); height: 100%; transition: width 0.2s; }
-
-table.concepts, table.monitor { width: 100%; border-collapse: collapse; }
-table.concepts td, table.monitor td { padding: 0.4rem 0.5rem; border-bottom: 1px solid #eef2f7; vertical-align: top; }
-.concept-name, table.monitor td:first-child { font-weight: 600; white-space: nowrap; }

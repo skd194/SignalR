@@ -1,56 +1,62 @@
-<section class="card" if.bind="!auth.isAuthenticated">
-  <h2>Notifications</h2>
-  <p>Please <a load="login">login</a> first.</p>
-</section>
+<div if.bind="!auth.isAuthenticated" class="mx-auto max-w-md">
+  <div class="card text-center">
+    <h2 class="text-xl font-bold">Notifications</h2>
+    <p class="mt-2 text-slate-500">Please <a load="route: login; context.bind: null" class="btn-link">login</a> first.</p>
+  </div>
+</div>
 
 <template if.bind="auth.isAuthenticated">
-  <section class="card">
-    <h2>Notifications</h2>
-    <p class="muted">
-      Sent through a second hub (<code>/hubs/notifications</code>). The background hosted service
-      also pushes a heartbeat here every 10 seconds via <code>IHubContext</code>.
-    </p>
-    <div class="toolbar">
-      <input value.bind="title" placeholder="title" />
-      <input value.bind="body" placeholder="message" />
-      <input value.bind="category" placeholder="category" />
-    </div>
-    <div class="toolbar">
-      <button click.trigger="broadcast()">Broadcast to all</button>
-      <input value.bind="personalUser" placeholder="user (blank = me)" />
-      <button click.trigger="sendPersonal()">Personal</button>
-    </div>
-    <div class="toolbar">
-      <input type="number" value.bind="scheduleDelay" /> s delay
-      <button click.trigger="schedule()">Schedule</button>
-    </div>
-  </section>
+  <h2 class="mb-1 text-2xl font-bold text-slate-900">Notifications</h2>
+  <p class="mb-4 text-sm text-slate-500">
+    Delivered over a second hub (<code class="chip">/hubs/notifications</code>). A background service also
+    pushes a heartbeat here every 10s via <code class="chip">IHubContext</code>.
+  </p>
 
-  <div class="grid">
-    <section class="card">
-      <h3>Progress</h3>
-      <button click.trigger="sendProgress()">Single progress update</button>
-      <div class="toolbar">
-        <input type="number" value.bind="streamSteps" /> steps
-        <input type="number" value.bind="streamDelay" /> ms
-        <button click.trigger="streamProgress()">Stream progress</button>
-      </div>
-      <div class="progress" if.bind="signalR.progress">
-        <div class="progress-bar" style="width: ${signalR.progress.percent}%"></div>
-      </div>
-      <p class="muted" if.bind="signalR.progress">
-        ${signalR.progress.title}: ${signalR.progress.percent}% — ${signalR.progress.message}
-      </p>
-    </section>
+  <div class="card mb-4">
+    <h3 class="card-title">Compose</h3>
+    <div class="grid gap-2 sm:grid-cols-3">
+      <input class="input" value.bind="title" placeholder="title" />
+      <input class="input sm:col-span-2" value.bind="body" placeholder="message" />
+    </div>
+    <div class="mt-2 flex flex-wrap items-center gap-2">
+      <input class="input w-32" value.bind="category" placeholder="category" />
+      <button class="btn" click.trigger="broadcast()">Broadcast to all</button>
+      <div class="mx-1 hidden h-8 w-px bg-slate-200 sm:block"></div>
+      <input class="input w-44" value.bind="personalUser" placeholder="user (blank = me)" />
+      <button class="btn btn-secondary" click.trigger="sendPersonal()">Personal</button>
+      <input class="input w-20" type="number" value.bind="scheduleDelay" />
+      <button class="btn btn-ghost" click.trigger="schedule()">Schedule (s)</button>
+    </div>
+  </div>
 
-    <section class="card">
-      <h3>Received notifications</h3>
-      <ul class="notifications">
-        <li repeat.for="n of notifications" class="note ${n.category}">
-          <strong>${n.title}</strong> <span class="msg-tag" if.bind="n.scheduled">scheduled</span>
-          <br /><span class="muted">${n.message}</span>
+  <div class="grid gap-4 md:grid-cols-2">
+    <div class="card">
+      <h3 class="card-title">Progress</h3>
+      <div class="flex flex-wrap items-end gap-2">
+        <button class="btn" click.trigger="sendProgress()">Single update</button>
+        <div><label class="label">Steps</label><input class="input w-20" type="number" value.bind="streamSteps" /></div>
+        <div><label class="label">Delay (ms)</label><input class="input w-24" type="number" value.bind="streamDelay" /></div>
+        <button class="btn btn-secondary" click.trigger="streamProgress()">Stream</button>
+      </div>
+      <div if.bind="signalR.progress" class="mt-3">
+        <div class="progress"><div class="progress-bar" style="width: ${signalR.progress.percent}%"></div></div>
+        <p class="text-xs text-slate-500">${signalR.progress.title}: ${signalR.progress.percent}% — ${signalR.progress.message}</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Received</h3>
+      <ul class="max-h-72 space-y-2 overflow-y-auto">
+        <li repeat.for="n of notifications" class="rounded-lg border border-slate-100 p-2.5">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-slate-900">${n.title}</span>
+            <span class="chip">${n.category}</span>
+            <span class="tag" if.bind="n.scheduled">scheduled</span>
+          </div>
+          <p class="text-sm text-slate-500">${n.message}</p>
         </li>
+        <li if.bind="!notifications.length" class="text-sm text-slate-400">Nothing yet — send one above or wait for the heartbeat.</li>
       </ul>
-    </section>
+    </div>
   </div>
 </template>

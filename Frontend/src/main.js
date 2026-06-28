@@ -7,7 +7,10 @@ import './styles/styles.css';
 
 new Aurelia()
   .register(
-    RouterConfiguration.customize({ useUrlFragmentHash: true }),
+    // Path-based routing (the router default). The Vite dev server's SPA fallback serves index.html
+    // for deep links like /chat, so refreshes work. In-page links use absolute `load="/route"` so they
+    // resolve from the root regardless of which component renders them.
+    RouterConfiguration,
     // Explicit so SignalRService can resolve(IEventAggregator) regardless of default registrations.
     Registration.singleton(IEventAggregator, EventAggregator),
     Registration.singleton(AuthService, AuthService),

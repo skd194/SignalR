@@ -1,14 +1,30 @@
-<section class="card narrow">
-  <h2>Register</h2>
-  <form submit.trigger="register($event)">
-    <label>Username <small>(3-50 chars)</small></label>
-    <input value.bind="username" autocomplete="username" />
-    <label>Email</label>
-    <input type="email" value.bind="email" autocomplete="email" />
-    <label>Password <small>(min 6 chars)</small></label>
-    <input type="password" value.bind="password" autocomplete="new-password" />
-    <button type="submit" disabled.bind="busy">${busy ? 'Creating…' : 'Register'}</button>
-  </form>
-  <p class="error" if.bind="error">${error}</p>
-  <p>Already registered? <a load="login">Login</a></p>
-</section>
+<div class="mx-auto mt-10 max-w-md">
+  <div class="card">
+    <h2 class="text-xl font-bold text-slate-900">Create your account</h2>
+    <p class="mb-4 text-sm text-slate-500">No seeded users exist — register here, then log in with these credentials.</p>
+
+    <div if.bind="error" class="alert-error mb-4">${error}</div>
+
+    <form submit.trigger="register($event)" class="space-y-3">
+      <div>
+        <label class="label">Username <span class="text-slate-400">(3–50 characters)</span></label>
+        <input class="input" value.bind="username" autocomplete="username" placeholder="pick a username" />
+      </div>
+      <div>
+        <label class="label">Email</label>
+        <input class="input" type="email" value.bind="email" autocomplete="email" placeholder="you@example.com" />
+      </div>
+      <div>
+        <label class="label">Password <span class="text-slate-400">(min 6 characters)</span></label>
+        <input class="input" type="password" value.bind="password" autocomplete="new-password" placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn w-full" disabled.bind="busy">
+        ${busy ? 'Creating…' : 'Register'}
+      </button>
+    </form>
+
+    <p class="mt-4 text-center text-sm text-slate-500">
+      Already registered? <a load="route: login; context.bind: null" class="btn-link">Login</a>
+    </p>
+  </div>
+</div>

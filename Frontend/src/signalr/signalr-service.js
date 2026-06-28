@@ -46,6 +46,13 @@ export class SignalRService {
     return this.connectionState === 'connected';
   }
 
+  /** Tailwind pill modifier class matching the current connection state. */
+  get stateClass() {
+    if (this.connectionState === 'connected') return 'pill-ok';
+    if (this.connectionState === 'disconnected') return 'pill-err';
+    return 'pill-warn';
+  }
+
   /**
    * Builds and starts both hub connections. Idempotent: repeated calls (e.g. several pages
    * calling start() in their attached() hook) reuse the in-flight or established connection.

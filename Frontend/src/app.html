@@ -1,18 +1,32 @@
-<header class="topbar">
-  <a load="dashboard" class="brand">SignalR Learning Lab</a>
-  <nav>
-    <a load="dashboard">Dashboard</a>
-    <a load="chat">Chat & Streams</a>
-    <a load="notifications">Notifications</a>
-    <a load="monitor">Connection Monitor</a>
-  </nav>
-  <div class="session">
-    <span if.bind="auth.isAuthenticated">${auth.user.username}</span>
-    <button if.bind="auth.isAuthenticated" click.trigger="logout()" class="secondary">Logout</button>
-    <a else load="login">Login</a>
-  </div>
-</header>
-<main class="page-shell">
-  <div if.bind="signalR.banner" class="banner ${signalR.bannerType}">${signalR.banner}</div>
-  <au-viewport></au-viewport>
-</main>
+<div class="app-bg flex min-h-screen flex-col">
+  <header class="topbar">
+    <a load="route: dashboard; context.bind: null" class="brand">
+      <span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-600 text-white">⚡</span>
+      SignalR Lab
+    </a>
+    <nav class="nav-links">
+      <a load="route: dashboard; context.bind: null" class="nav-link">Dashboard</a>
+      <a load="route: chat; context.bind: null" class="nav-link">Chat &amp; Streams</a>
+      <a load="route: notifications; context.bind: null" class="nav-link">Notifications</a>
+      <a load="route: monitor; context.bind: null" class="nav-link">Connection Monitor</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <span if.bind="auth.isAuthenticated" class="pill pill-ok">
+        ${auth.user.username}
+      </span>
+      <button if.bind="auth.isAuthenticated" click.trigger="logout()" class="btn btn-secondary">
+        Logout
+      </button>
+      <a else load="route: login; context.bind: null" class="btn">Login</a>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-6xl flex-1 p-6">
+    <div if.bind="signalR.banner" class="banner banner-${signalR.bannerType}">${signalR.banner}</div>
+    <au-viewport></au-viewport>
+  </main>
+
+  <footer class="border-t border-slate-200 px-6 py-4 text-center text-xs text-slate-400">
+    .NET 10 + SignalR + Aurelia 2 · learning sample
+  </footer>
+</div>

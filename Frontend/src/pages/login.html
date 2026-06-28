@@ -1,12 +1,26 @@
-<section class="card narrow">
-  <h2>Login</h2>
-  <form submit.trigger="login($event)">
-    <label>Username</label>
-    <input value.bind="username" autocomplete="username" />
-    <label>Password</label>
-    <input type="password" value.bind="password" autocomplete="current-password" />
-    <button type="submit" disabled.bind="busy">${busy ? 'Signing in…' : 'Login'}</button>
-  </form>
-  <p class="error" if.bind="error">${error}</p>
-  <p>No account? <a load="register">Register</a></p>
-</section>
+<div class="mx-auto mt-10 max-w-md">
+  <div class="card">
+    <h2 class="text-xl font-bold text-slate-900">Welcome back</h2>
+    <p class="mb-4 text-sm text-slate-500">Log in to open a real-time SignalR connection.</p>
+
+    <div if.bind="error" class="alert-error mb-4">${error}</div>
+
+    <form submit.trigger="login($event)" class="space-y-3">
+      <div>
+        <label class="label">Username</label>
+        <input class="input" value.bind="username" autocomplete="username" placeholder="your username" />
+      </div>
+      <div>
+        <label class="label">Password</label>
+        <input class="input" type="password" value.bind="password" autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn w-full" disabled.bind="busy">
+        ${busy ? 'Signing in…' : 'Login'}
+      </button>
+    </form>
+
+    <p class="mt-4 text-center text-sm text-slate-500">
+      No account yet? <a load="route: register; context.bind: null" class="btn-link">Create one</a>
+    </p>
+  </div>
+</div>
