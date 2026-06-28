@@ -1,0 +1,13 @@
+<template>
+  <section class="card">
+    <h2>Login</h2>
+    <form submit.delegate="login()">
+      <label>Username</label>
+      <input value.bind="username" />
+      <label>Password</label>
+      <input type="password" value.bind="password" />
+      <button type="submit">Login</button>
+    </form>
+    <p if.bind="error">${error}</p>
+  </section>
+</template>

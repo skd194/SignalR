@@ -1,0 +1,12 @@
+<template>
+  <section class="card">
+    <h2>Notifications</h2>
+    <p>
+      Background service and hub context send periodic notifications to
+      connected clients.
+    </p>
+    <ul>
+      <li repeat.for="item of notifications">${item.title}: ${item.message}</li>
+    </ul>
+  </section>
+</template>

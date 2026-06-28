@@ -1,0 +1,27 @@
+<template>
+  <section class="card">
+    <h2>Chat</h2>
+    <div class="toolbar">
+      <input value.bind="message" placeholder="Type a message" />
+      <button click.delegate="sendMessage()">Send</button>
+      <button click.delegate="joinRoom()">Join room</button>
+      <button click.delegate="toggleBroadcast()">Toggle broadcast</button>
+    </div>
+    <div class="grid">
+      <div class="card">
+        <h3>Messages</h3>
+        <ul>
+          <li repeat.for="entry of signalRService.messages">
+            ${entry.user}: ${entry.message}
+          </li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Online users</h3>
+        <ul>
+          <li repeat.for="user of signalRService.onlineUsers">${user}</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</template>

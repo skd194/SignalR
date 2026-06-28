@@ -1,0 +1,12 @@
+<template>
+  <section class="card">
+    <h2>Connection Monitor</h2>
+    <ul>
+      <li>Connection State: ${signalRService.connectionState}</li>
+      <li>Connection ID: ${signalRService.connectionId || 'n/a'}</li>
+      <li>Current Transport: ${signalRService.transport}</li>
+      <li>Connected Duration: ${connectedDuration}</li>
+      <li>Automatic Reconnect Status: ${signalRService.reconnectState}</li>
+    </ul>
+  </section>
+</template>

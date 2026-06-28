@@ -1,0 +1,15 @@
+<template>
+  <section class="card">
+    <h2>Register</h2>
+    <form submit.delegate="register()">
+      <label>Username</label>
+      <input value.bind="username" />
+      <label>Email</label>
+      <input value.bind="email" />
+      <label>Password</label>
+      <input type="password" value.bind="password" />
+      <button type="submit">Register</button>
+    </form>
+    <p if.bind="error">${error}</p>
+  </section>
+</template>

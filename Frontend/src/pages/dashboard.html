@@ -1,0 +1,23 @@
+<template>
+  <section class="card">
+    <h2>Dashboard</h2>
+    <p>
+      SignalR concepts covered: hubs, groups, auth, streaming, background
+      updates and reconnect.
+    </p>
+    <div class="grid">
+      <div class="card">
+        <h3>Authentication</h3>
+        <p if.bind="authService.user">Welcome ${authService.user.username}</p>
+        <a route-href="route: chat">Open chat</a>
+      </div>
+      <div class="card">
+        <h3>Connection</h3>
+        <p>State: ${signalRService.connectionState}</p>
+        <p if.bind="signalRService.connectionId">
+          Connection ID: ${signalRService.connectionId}
+        </p>
+      </div>
+    </div>
+  </section>
+</template>
