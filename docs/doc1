@@ -1,0 +1,162 @@
+# SignalR `connectionData` — Validation Notes
+
+**Scope:** Classic ASP.NET SignalR 2.x (`Microsoft.AspNet.SignalR`), Hub-based apps.
+> Note: ASP.NET Core SignalR (3.x+) does not use a `connectionData` query parameter at all — negotiation is a POST with the hub name in the URL path. If the app is on Core SignalR, this whole doc doesn't apply; say so and we'll write a separate note.
+
+---
+
+## 1. What `connectionData` is
+
+When a client uses the Hubs API (`$.connection.hub` in JS, or `HubConnection` proxies in .NET), the client library serializes the list of hub names it wants to talk to into JSON and sends it as a query string parameter:
+
+```
+connectionData=[{"name":"chathub"}]
+```
+
+The server (`HubDispatcher`, which extends `PersistentConnection`) reads this to know which hub proxies to attach to the connection.
+
+---
+
+## 2. Endpoints that carry `connectionData`
+
+All part of the same handshake/lifecycle, handled by `PersistentConnection.ProcessRequest`:
+
+| Endpoint | Purpose | connectionData present? |
+|---|---|---|
+| `/negotiate` | Initial handshake, returns connection token, transport options | Yes |
+| `/connect` | Opens the transport connection | Yes |
+| `/start` | Confirms client is ready | Yes |
+| `/poll` | Long-polling transport's connect equivalent | Yes |
+| `/reconnect` | Re-establish after a drop | Yes |
+| `/send` | Client → server message | Yes |
+| `/abort` | Clean disconnect | Yes |
+
+**Important:** `negotiate` is not the only gate. A client (or attacker) can call `/connect` or `/reconnect` directly without ever calling `/negotiate`. Any validation must be applied on **all seven** endpoints, not just `negotiate`.
+
+---
+
+## 3. Can `connectionData` legitimately be null or empty?
+
+**Yes, in one specific case — no, in the normal case.**
+
+| Scenario | Is null/empty valid? |
+|---|---|
+| App uses raw `PersistentConnection` (`MapConnection<T>`), no Hubs | **Yes** — legitimate, the client never populates it |
+| App uses Hubs (`MapHubs()`) with standard JS/.NET SignalR client | **No** — standard clients always send it, at minimum `[]` |
+| Hub app, but `connectionData` is null/missing | **Suspicious** — likely a hand-crafted request, script, scanner, or an attempt to bypass the check |
+
+**Bottom line for validation logic:** if this app only uses Hubs, do **not** treat null/empty `connectionData` as valid — reject it. If any part of the app uses raw `PersistentConnection` endpoints, those specific routes must allow null/empty, or you will break real traffic.
+
+---
+
+## 4. Where to check in code
+
+Validation should sit in server-side pipeline code that runs before the hub/connection is dispatched — not just parsed and trusted. Two supported hook points in classic SignalR:
+
+### Option A — OWIN middleware (runs before SignalR touches the request)
+
+```csharp
+public class ConnectionDataValidationMiddleware : OwinMiddleware
+{
+    private static readonly HashSet<string> AllowedHubs =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chathub", "notificationhub" };
+
+    public ConnectionDataValidationMiddleware(OwinMiddleware next) : base(next) { }
+
+    public override async Task Invoke(IOwinContext context)
+    {
+        var path = context.Request.Path.Value ?? string.Empty;
+
+        // Apply to all SignalR handshake/lifecycle endpoints, not just negotiate
+        if (path.Contains("/signalr/negotiate") ||
+            path.Contains("/signalr/connect") ||
+            path.Contains("/signalr/start") ||
+            path.Contains("/signalr/poll") ||
+            path.Contains("/signalr/reconnect") ||
+            path.Contains("/signalr/send") ||
+            path.Contains("/signalr/abort"))
+        {
+            var connectionData = context.Request.Query["connectionData"];
+
+            if (string.IsNullOrEmpty(connectionData))
+            {
+                // Reject here ONLY if this app is Hub-based.
+                // If raw PersistentConnection is also in use, allow it for those specific routes.
+                context.Response.StatusCode = 400;
+                await context.Response.WriteAsync("connectionData is required.");
+                return;
+            }
+
+            try
+            {
+                var hubs = JsonConvert.DeserializeObject<List<HubConnectionEntry>>(connectionData);
+
+                if (hubs == null || hubs.Any(h => !AllowedHubs.Contains(h.Name)))
+                {
+                    context.Response.StatusCode = 400;
+                    await context.Response.WriteAsync("Invalid or unregistered hub name in connectionData.");
+                    return;
+                }
+            }
+            catch (JsonException)
+            {
+                context.Response.StatusCode = 400;
+                await context.Response.WriteAsync("Malformed connectionData.");
+                return;
+            }
+        }
+
+        await Next.Invoke(context);
+    }
+
+    private class HubConnectionEntry
+    {
+        public string Name { get; set; }
+    }
+}
+```
+
+Register it **before** `app.MapSignalR()` in `Startup.cs`:
+
+```csharp
+app.Use<ConnectionDataValidationMiddleware>();
+app.MapSignalR();
+```
+
+### Option B — `IHubPipelineModule` (runs inside SignalR's own pipeline, hub-level context)
+
+```csharp
+public class HubNameValidationModule : HubPipelineModule
+{
+    private static readonly HashSet<string> AllowedHubs =
+        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "chathub", "notificationhub" };
+
+    protected override bool OnBeforeConnect(IHub hub)
+    {
+        var hubName = hub.GetType().Name;
+        if (!AllowedHubs.Contains(hubName))
+        {
+            throw new InvalidOperationException("Unregistered hub name.");
+        }
+        return base.OnBeforeConnect(hub);
+    }
+}
+```
+
+Registered via:
+
+```csharp
+GlobalHost.HubPipeline.AddModule(new HubNameValidationModule());
+```
+
+**Recommendation:** Use Option A (OWIN middleware) if you want to reject bad requests before SignalR even starts processing them (cheaper, covers all 7 endpoints uniformly). Use Option B if the check should be hub-context-aware or you already have other pipeline modules in place.
+
+---
+
+## 5. Summary for the ticket
+
+- `connectionData` is a hub-name manifest sent by the SignalR client on **7 endpoints**: negotiate, connect, start, poll, reconnect, send, abort.
+- It can be legitimately null **only** for raw `PersistentConnection` (non-Hub) endpoints.
+- For Hub-based endpoints, null/empty `connectionData` should be treated as invalid/suspicious, not allowed.
+- Validate the **deserialized hub name(s)** against a server-side allowlist, not just non-null presence.
+- Check must run on all 7 endpoints, since attackers can skip `negotiate` and hit `connect`/`reconnect` directly.
