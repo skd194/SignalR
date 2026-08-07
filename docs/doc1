@@ -160,3 +160,232 @@ GlobalHost.HubPipeline.AddModule(new HubNameValidationModule());
 - For Hub-based endpoints, null/empty `connectionData` should be treated as invalid/suspicious, not allowed.
 - Validate the **deserialized hub name(s)** against a server-side allowlist, not just non-null presence.
 - Check must run on all 7 endpoints, since attackers can skip `negotiate` and hit `connect`/`reconnect` directly.
+
+
+
+# Outbound Adapter URL Whitelisting — Implementation Spec
+
+**Feature area:** Data provider adapters (import functionality)
+**Problem:** Adapters pull data from externally-configured provider URLs. These URLs are currently saved and invoked with no restriction, which is an SSRF risk — a misconfigured or malicious URL could cause the server to call internal services, cloud metadata endpoints, or other unintended targets.
+**Goal:** Only allow outbound calls to a defined whitelist of hosts, enforced at both places the URL is used.
+
+---
+
+## 1. Where the URL currently flows
+
+Two entry points were identified:
+
+| Checkpoint | Where | Purpose | Is it a real security control? |
+|---|---|---|---|
+| **A — API model** | Where the adapter/provider URL is saved (create/update) | Fail fast, good UX, keeps bad config out of the system | No — this alone can be bypassed (DB edited directly, DNS changes after save, etc.) |
+| **B — HttpClient / SDK client** | Where the adapter actually invokes the URL to pull data | The real enforcement point | **Yes — this is the mandatory control** |
+
+**Rule: Checkpoint B must not be skipped.** Checkpoint A is a UX nicety on top of it.
+
+---
+
+## 2. Whitelist source
+
+Store the list of allowed hosts in one place, referenced by both checkpoints — do not duplicate it.
+
+- **Config-based** (`web.config` / `appsettings`) if the list changes rarely and is managed by ops:
+
+```xml
+<appSettings>
+  <add key="AllowedProviderHosts" value="provider1.example.com,provider2.example.com,data.trustedvendor.com" />
+</appSettings>
+```
+
+- **DB-based** (`AllowedOutboundHost(Id, Host, AllowSubdomains, IsActive)`) if business users manage this without a redeploy.
+
+Either way, wrap it behind `IWhitelistProvider` so the validator doesn't care where the list comes from, and cache it (don't hit config/DB on every request).
+
+---
+
+## 3. Validation steps (in order)
+
+The validator runs these checks, in this order, and fails on the first violation:
+
+1. **URL is well-formed** — must parse as an absolute URI.
+2. **Scheme is HTTPS only** — reject `http://` and anything else.
+3. **Host is on the whitelist** — exact match, or subdomain match if explicitly allowed for that entry.
+4. **Host is not a raw IP address** — direct-IP URLs are rejected; only hostnames are allowed, since the whitelist is host-based.
+5. **Resolved IP is not private/reserved/loopback/link-local** — the hostname is resolved via DNS and every returned IP is checked against RFC1918 ranges, loopback, and link-local (`169.254.0.0/16`, which includes the `169.254.169.254` cloud metadata address). This step exists specifically to catch **DNS rebinding**: a hostname that resolves safely when whitelisted/saved but is later pointed at an internal address.
+
+---
+
+## 4. Implementation
+
+### 4.1 Shared validator (single source of truth)
+
+```csharp
+public interface IOutboundUrlValidator
+{
+    ValidationResult Validate(string url);
+}
+
+public class OutboundUrlValidator : IOutboundUrlValidator
+{
+    private readonly IWhitelistProvider _whitelist;
+
+    public OutboundUrlValidator(IWhitelistProvider whitelist)
+    {
+        _whitelist = whitelist;
+    }
+
+    public ValidationResult Validate(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+            return ValidationResult.Fail("Malformed URL.");
+
+        if (uri.Scheme != Uri.UriSchemeHttps)
+            return ValidationResult.Fail("Only HTTPS URLs are allowed.");
+
+        var allowedHosts = _whitelist.GetAllowedHosts();
+        if (!allowedHosts.Any(h => HostMatches(uri.Host, h)))
+            return ValidationResult.Fail($"Host '{uri.Host}' is not whitelisted.");
+
+        if (Uri.CheckHostName(uri.Host) == UriHostNameType.IPv4 ||
+            Uri.CheckHostName(uri.Host) == UriHostNameType.IPv6)
+            return ValidationResult.Fail("Direct IP addresses are not allowed.");
+
+        var ipCheckResult = ValidateResolvedIps(uri.Host);
+        if (!ipCheckResult.Success)
+            return ipCheckResult;
+
+        return ValidationResult.Ok();
+    }
+
+    private ValidationResult ValidateResolvedIps(string host)
+    {
+        IPAddress[] addresses;
+        try
+        {
+            addresses = Dns.GetHostAddresses(host);
+        }
+        catch (Exception ex)
+        {
+            return ValidationResult.Fail($"DNS resolution failed for '{host}': {ex.Message}");
+        }
+
+        if (addresses.Length == 0)
+            return ValidationResult.Fail($"Host '{host}' did not resolve to any address.");
+
+        foreach (var ip in addresses)
+        {
+            if (IsPrivateOrReserved(ip))
+                return ValidationResult.Fail(
+                    $"Host '{host}' resolves to a non-routable/reserved address ({ip}). Blocked.");
+        }
+
+        return ValidationResult.Ok();
+    }
+
+    private bool IsPrivateOrReserved(IPAddress ip)
+    {
+        if (IPAddress.IsLoopback(ip))
+            return true;
+
+        var bytes = ip.GetAddressBytes();
+
+        if (ip.AddressFamily == AddressFamily.InterNetwork) // IPv4
+        {
+            if (bytes[0] == 10) return true;                                   // 10.0.0.0/8
+            if (bytes[0] == 172 && bytes[1] >= 16 && bytes[1] <= 31) return true; // 172.16.0.0/12
+            if (bytes[0] == 192 && bytes[1] == 168) return true;                 // 192.168.0.0/16
+            if (bytes[0] == 169 && bytes[1] == 254) return true;                 // 169.254.0.0/16 (incl. cloud metadata)
+            if (bytes[0] == 127) return true;                                    // 127.0.0.0/8
+            if (bytes[0] == 0) return true;                                      // 0.0.0.0/8
+        }
+        else if (ip.AddressFamily == AddressFamily.InterNetworkV6)
+        {
+            if (ip.IsIPv6LinkLocal || ip.IsIPv6SiteLocal) return true;
+            if (bytes[0] >= 0xfc && bytes[0] <= 0xfd) return true; // fc00::/7 unique local
+        }
+
+        return false;
+    }
+
+    private bool HostMatches(string requestHost, WhitelistEntry entry)
+    {
+        if (entry.AllowSubdomains)
+            return requestHost.Equals(entry.Host, StringComparison.OrdinalIgnoreCase)
+                || requestHost.EndsWith("." + entry.Host, StringComparison.OrdinalIgnoreCase);
+
+        return requestHost.Equals(entry.Host, StringComparison.OrdinalIgnoreCase);
+    }
+}
+```
+
+### 4.2 Checkpoint A — API model (save time)
+
+```csharp
+public class WhitelistedUrlAttribute : ValidationAttribute
+{
+    protected override ValidationResult IsValid(object value, ValidationContext context)
+    {
+        var validator = (IOutboundUrlValidator)context.GetService(typeof(IOutboundUrlValidator));
+        var result = validator.Validate(value as string);
+
+        return result.Success
+            ? ValidationResult.Success
+            : new ValidationResult(result.ErrorMessage);
+    }
+}
+
+public class ProviderAdapterModel
+{
+    [Required]
+    [WhitelistedUrl]
+    public string DataSourceUrl { get; set; }
+}
+```
+
+### 4.3 Checkpoint B — HttpClient / SDK client (call time — mandatory)
+
+```csharp
+public class WhitelistEnforcingHandler : DelegatingHandler
+{
+    private readonly IOutboundUrlValidator _validator;
+
+    public WhitelistEnforcingHandler(IOutboundUrlValidator validator, HttpMessageHandler innerHandler)
+        : base(innerHandler)
+    {
+        _validator = validator;
+    }
+
+    protected override async Task<HttpResponseMessage> SendAsync(
+        HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var result = _validator.Validate(request.RequestUri.ToString());
+        if (!result.Success)
+            throw new InvalidOperationException($"Outbound call blocked: {result.ErrorMessage}");
+
+        return await base.SendAsync(request, cancellationToken);
+    }
+}
+```
+
+Wire this handler into a **single, shared HttpClient factory** used by all adapters:
+
+```csharp
+var handler = new WhitelistEnforcingHandler(outboundUrlValidator, new HttpClientHandler());
+var client = new HttpClient(handler);
+```
+
+---
+
+## 5. Action items for the developer
+
+1. Decide whitelist storage: config vs DB (recommend DB if provider list changes without redeploy).
+2. Implement `IWhitelistProvider` with caching.
+3. Implement `OutboundUrlValidator` as above.
+4. Apply `[WhitelistedUrl]` on the adapter/provider URL fields in the save model.
+5. **Audit all adapters for how they construct `HttpClient`.** If any adapter does `new HttpClient()` directly instead of going through a shared factory, it bypasses the whitelist handler — these need to be refactored to use the shared factory before this control is considered complete.
+6. Confirm DNS resolution behavior doesn't break in environments with split-horizon DNS or internal proxies, if applicable — test in staging before rollout.
+
+---
+
+## 6. Known limitation (accepted risk unless flagged otherwise)
+
+There is a small window between when the validator resolves the hostname and when `HttpClient` itself resolves it again to open the socket. In theory a second DNS response in that window could differ (true DNS rebinding at the millisecond level). This is closed by resolving the IP once, connecting directly to that IP, and setting the `Host` header manually instead of letting `HttpClient` resolve twice. Flag if this level of protection is required for this feature; it adds implementation complexity and is normally unnecessary outside high-sensitivity data flows.
